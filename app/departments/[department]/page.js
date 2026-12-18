@@ -11,6 +11,12 @@ import { apiGet } from '@/lib/api';
 import { APP_NAME, VERIFICATION_OPTIONS } from '@/lib/constants';
 import { formatNumber } from '@/lib/formatters';
 
+import {
+  getDepartmentCache,
+  saveDepartmentCache,
+} from '@/lib/departmentCache';
+
+
 function safeDecode(value) {
   try { return decodeURIComponent(value); } catch { return value; }
 }
@@ -27,17 +33,35 @@ export default function DepartmentPage({ params }) {
   const [selected, setSelected] = useState(null);
 
   const load = useCallback(async (refresh = false) => {
-    setLoading(true);
-    setError('');
-    try {
-      const suffix = refresh ? '&refresh=1' : '';
-      setRecords(await apiGet(`/api/inventory?department=${encodeURIComponent(department)}${suffix}`));
-    } catch (err) {
-      setError(err.message);
-    } finally {
+  if (!refresh) {
+    const cached = getDepartmentCache(department);
+
+    if (cached) {
+      setRecords(cached.records);
       setLoading(false);
+
+      // Fresh cache: no need to fetch again yet.
+      if (cached.fresh) return;
     }
-  }, [department]);
+  }
+
+  setError('');
+
+  try {
+    const suffix = refresh ? '&refresh=1' : '';
+    const freshRecords = await apiGet(
+      `/api/inventory?department=${encodeURIComponent(department)}${suffix}`
+    );
+
+    setRecords(freshRecords);
+    saveDepartmentCache(department, freshRecords);
+    setError('');
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setLoading(false);
+  }
+}, [department]);
 
   useEffect(() => { load(false); }, [load]);
 
