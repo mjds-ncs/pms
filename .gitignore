@@ -1,0 +1,15 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+
+# environment files (never commit secrets)
+.env
+.env*.local
+
+# misc
+.vercel
+.DS_Store
+npm-debug.log*
